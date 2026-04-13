@@ -1,16 +1,60 @@
 {
   "name": "self-skills-cli",
   "version": "0.1.0",
-  "private": true,
+  "description": "CLI backup manager for Codex and Claude skills, backed by a Git repository in the user's home directory.",
+  "license": "MIT",
+  "author": "yangyiqiang <yqyanghn@126.com>",
   "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
   "bin": {
     "self-skills": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    ".env.example"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/781015928/self-skills-cli.git"
+  },
+  "homepage": "https://github.com/781015928/self-skills-cli#readme",
+  "bugs": {
+    "url": "https://github.com/781015928/self-skills-cli/issues"
+  },
+  "keywords": [
+    "codex",
+    "claude",
+    "skills",
+    "backup",
+    "git",
+    "cli"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "scripts": {
     "start": "node src/cli.js",
     "cli": "node src/cli.js",
+    "dev": "node --watch src/cli.js",
+    "build": "node scripts/build.mjs",
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
     "test": "node --test",
-    "check": "node --test && node src/cli.js help",
-    "ci": "npm run check"
+    "check": "npm run release:check",
+    "ci": "npm run release:check",
+    "release:check": "npm run build && npm run lint && npm run typecheck && npm test && node src/cli.js help && npm run pack:check",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepublishOnly": "npm run release:check"
+  },
+  "dependencies": {
+    "self-skills-cli": "file:self-skills-cli-0.1.0.tgz"
   }
 }

@@ -2,15 +2,15 @@ import { runCommand } from '../lib/process-utils.js';
 
 function defaultLoreCommitMessage() {
   return [
-    'Publish managed skills from the local repository',
+    'Publish backed up skills from the managed home repository',
     '',
     'This commit was created by the self-skills terminal to publish',
-    'the current managed skill set and repository metadata.',
+    'the current skills backup set from the managed home repository.',
     '',
     'Confidence: medium',
     'Scope-risk: moderate',
     'Reversibility: clean',
-    'Directive: Review synced skills before pushing cross-platform changes',
+    'Directive: Review imported skills before pushing backup updates',
     'Tested: CLI-driven publish flow',
     'Not-tested: Remote authentication and branch protection policies'
   ].join('\n');
@@ -94,6 +94,33 @@ export class GitService {
     }
 
     return result.stdout || 'pull 完成';
+  }
+
+  async remoteBranchExists(remote = 'origin', branch = 'main') {
+    const result = await runCommand('git', ['ls-remote', '--heads', remote, branch], {
+      cwd: this.rootDir
+    });
+
+    if (!result.ok) {
+      throw new Error(result.stderr || '检查远端分支失败');
+    }
+
+    return Boolean(result.stdout);
+  }
+
+  async pullIfRemoteBranchExists(remote = 'origin', branch = 'main') {
+    const exists = await this.remoteBranchExists(remote, branch);
+    if (!exists) {
+      return {
+        pulled: false,
+        output: `远端分支 ${remote}/${branch} 不存在，跳过 pull`
+      };
+    }
+
+    return {
+      pulled: true,
+      output: await this.pull(remote, branch)
+    };
   }
 
   async push(remote = 'origin', branch = 'main', commitMessage = defaultLoreCommitMessage()) {

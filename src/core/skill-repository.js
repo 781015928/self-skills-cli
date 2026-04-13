@@ -12,33 +12,12 @@ import {
 } from '../lib/fs-utils.js';
 import { RepositorySkill } from './repository-skill.js';
 
-const REPO_MARKER = '.self-skills-repo.json';
-
 export class SkillRepository {
   constructor(rootDir, config, options = {}) {
     this.rootDir = rootDir;
     this.config = config;
     this.codexDir = expandHome(options.codexDir || process.env.CODEX_SKILLS_DIR || config.targets.codex);
     this.claudeDir = expandHome(options.claudeDir || process.env.CLAUDE_SKILLS_DIR || config.targets.claude);
-  }
-
-  static async discover(startDir) {
-    let currentDir = path.resolve(startDir);
-
-    while (true) {
-      const markerPath = path.join(currentDir, REPO_MARKER);
-      const config = await readJson(markerPath);
-      if (config) {
-        return new SkillRepository(currentDir, config);
-      }
-
-      const parentDir = path.dirname(currentDir);
-      if (parentDir === currentDir) {
-        throw new Error(`未找到 ${REPO_MARKER}`);
-      }
-
-      currentDir = parentDir;
-    }
   }
 
   get repoId() {
@@ -66,6 +45,7 @@ export class SkillRepository {
   }
 
   async ensureInitialized() {
+    await ensureDir(this.rootDir);
     await ensureDir(this.skillsDir);
   }
 

@@ -1,9 +1,0 @@
-{
-  "repoId": "self-skills",
-  "name": "Self Skills Repository",
-  "skillsDir": "skills",
-  "targets": {
-    "codex": "~/.codex/skills",
-    "claude": "~/.claude/skills"
-  }
-}

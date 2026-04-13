@@ -8,33 +8,15 @@ import { SkillRepository } from '../src/core/skill-repository.js';
 
 async function createRepoFixture() {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'self-skills-repo-'));
-  const repoRoot = path.join(tempRoot, 'repo');
+  const backupRoot = path.join(tempRoot, 'backup');
   const codexRoot = path.join(tempRoot, 'codex');
   const claudeRoot = path.join(tempRoot, 'claude');
 
-  await fs.mkdir(path.join(repoRoot, 'skills', 'demo-skill'), { recursive: true });
+  await fs.mkdir(path.join(backupRoot, 'skills', 'demo-skill'), { recursive: true });
   await fs.mkdir(path.join(codexRoot, 'external-skill'), { recursive: true });
   await fs.mkdir(path.join(claudeRoot, 'claude-skill'), { recursive: true });
 
-  await fs.writeFile(
-    path.join(repoRoot, '.self-skills-repo.json'),
-    JSON.stringify(
-      {
-        repoId: 'repo-under-test',
-        name: 'Repo Under Test',
-        skillsDir: 'skills',
-        targets: {
-          codex: codexRoot,
-          claude: claudeRoot
-        }
-      },
-      null,
-      2
-    ),
-    'utf8'
-  );
-
-  await fs.writeFile(path.join(repoRoot, 'skills', 'demo-skill', 'SKILL.md'), '# demo\n', 'utf8');
+  await fs.writeFile(path.join(backupRoot, 'skills', 'demo-skill', 'SKILL.md'), '# demo\n', 'utf8');
   await fs.writeFile(
     path.join(codexRoot, 'external-skill', 'SKILL.md'),
     '# external\n',
@@ -46,12 +28,19 @@ async function createRepoFixture() {
     'utf8'
   );
 
-  return { repoRoot, codexRoot, claudeRoot };
+  return { backupRoot, codexRoot, claudeRoot };
 }
 
-test('discover finds repo marker and lists local skills as repo-owned', async () => {
+test('lists skills from the managed backup repository', async () => {
   const fixture = await createRepoFixture();
-  const repository = await SkillRepository.discover(fixture.repoRoot);
+  const repository = new SkillRepository(fixture.backupRoot, {
+    repoId: 'repo-under-test',
+    skillsDir: 'skills',
+    targets: {
+      codex: fixture.codexRoot,
+      claude: fixture.claudeRoot
+    }
+  });
   const skills = await repository.listSkills('repo');
 
   assert.equal(repository.repoId, 'repo-under-test');
@@ -62,7 +51,14 @@ test('discover finds repo marker and lists local skills as repo-owned', async ()
 
 test('copySkill imports a claude skill into the local repository and stamps repository metadata', async () => {
   const fixture = await createRepoFixture();
-  const repository = await SkillRepository.discover(fixture.repoRoot);
+  const repository = new SkillRepository(fixture.backupRoot, {
+    repoId: 'repo-under-test',
+    skillsDir: 'skills',
+    targets: {
+      codex: fixture.codexRoot,
+      claude: fixture.claudeRoot
+    }
+  });
 
   await repository.copySkill({
     fromPlatform: 'claude',
@@ -71,7 +67,7 @@ test('copySkill imports a claude skill into the local repository and stamps repo
   });
 
   const manifest = JSON.parse(
-    await fs.readFile(path.join(fixture.repoRoot, 'skills', 'claude-skill', 'skill.json'), 'utf8')
+    await fs.readFile(path.join(fixture.backupRoot, 'skills', 'claude-skill', 'skill.json'), 'utf8')
   );
 
   assert.equal(manifest.repositoryId, 'repo-under-test');
