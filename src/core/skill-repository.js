@@ -47,6 +47,7 @@ export class SkillRepository {
   async ensureInitialized() {
     await ensureDir(this.rootDir);
     await ensureDir(this.skillsDir);
+    await this.generateRepositoryReadme();
   }
 
   async listSkills(platform = 'repo') {
@@ -101,6 +102,69 @@ export class SkillRepository {
     return nextManifest;
   }
 
+  async readSkillHeader(skillFilePath) {
+    const content = await fs.readFile(skillFilePath, 'utf8');
+    const lines = content.split(/\r?\n/);
+
+    if (lines[0]?.trim() !== '---') {
+      return {};
+    }
+
+    const header = {};
+    for (let index = 1; index < lines.length; index += 1) {
+      const line = lines[index];
+      if (line.trim() === '---') {
+        break;
+      }
+
+      const match = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
+      if (!match) {
+        continue;
+      }
+
+      const [, key, value] = match;
+      header[key] = value.trim().replace(/^['"]|['"]$/g, '');
+    }
+
+    return header;
+  }
+
+  async generateRepositoryReadme() {
+    const skills = await this.listSkills('repo');
+    const lines = [
+      '# Skills Catalog',
+      '',
+      'This repository stores backed up skills managed by `self-skills-cli`.',
+      ''
+    ];
+
+    if (!skills.length) {
+      lines.push('当前还没有已备份的 Skills。', '');
+      await fs.writeFile(path.join(this.rootDir, 'README.md'), `${lines.join('\n')}\n`, 'utf8');
+      return;
+    }
+
+    lines.push('## Index', '');
+
+    for (const skill of skills) {
+      const header = await this.readSkillHeader(skill.skillFilePath);
+      const title = header.name || skill.title || skill.slug;
+      const description = header.description || skill.metadata.description || 'No description';
+      const invocable = header['user-invocable'];
+      const linkPath = `./${this.config.skillsDir}/${skill.slug.split(path.sep).join('/')}/SKILL.md`;
+
+      lines.push(`- [${title}](${linkPath})`);
+      lines.push(`  - slug: \`${skill.slug}\``);
+      lines.push(`  - description: ${description}`);
+      if (invocable) {
+        lines.push(`  - user-invocable: ${invocable}`);
+      }
+      lines.push('');
+    }
+
+    await fs.writeFile(path.join(this.rootDir, 'README.md'), `${lines.join('\n')}\n`, 'utf8');
+  }
+
   async copySkill({ fromPlatform, toPlatform, slug }) {
     const sourceDir = this.buildPlatformSkillPath(fromPlatform, slug);
     const targetDir = this.buildPlatformSkillPath(toPlatform, slug);
@@ -118,6 +182,7 @@ export class SkillRepository {
 
     if (toPlatform === 'repo') {
       await this.ensureRepoMetadata(targetDir, path.basename(targetDir), fromPlatform);
+      await this.generateRepositoryReadme();
     }
 
     return targetDir;
@@ -134,6 +199,7 @@ export class SkillRepository {
       sourcePlatform: metadata.sourcePlatform || 'repo',
       updatedAt: new Date().toISOString()
     });
+    await this.generateRepositoryReadme();
     return targetDir;
   }
 }
