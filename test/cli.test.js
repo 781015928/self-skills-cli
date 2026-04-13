@@ -30,7 +30,8 @@ test('cli starts guided interactive mode by default and exits when choosing 0', 
   await execFileAsync('node', [cliPath, 'init', 'https://github.com/example/skills-backup', 'main'], {
     env: {
       ...process.env,
-      SELF_SKILLS_HOME: tempHome
+      SELF_SKILLS_HOME: tempHome,
+      SELF_SKILLS_DISABLE_UPDATE_CHECK: '1'
     }
   });
 
@@ -38,7 +39,8 @@ test('cli starts guided interactive mode by default and exits when choosing 0', 
     const child = spawn('node', [cliPath], {
       env: {
         ...process.env,
-        SELF_SKILLS_HOME: tempHome
+        SELF_SKILLS_HOME: tempHome,
+        SELF_SKILLS_DISABLE_UPDATE_CHECK: '1'
       },
       stdio: ['pipe', 'pipe', 'pipe']
     });
@@ -74,7 +76,8 @@ test('cli blocks repo inspection until the skills git repository is configured',
     execFileAsync('node', [cliPath, 'repo'], {
       env: {
         ...process.env,
-        SELF_SKILLS_HOME: tempHome
+        SELF_SKILLS_HOME: tempHome,
+        SELF_SKILLS_DISABLE_UPDATE_CHECK: '1'
       }
     }),
     /尚未初始化备份管理器/
@@ -88,7 +91,8 @@ test('cli forces repository setup before showing the main menu on first use', as
     const child = spawn('node', [cliPath], {
       env: {
         ...process.env,
-        SELF_SKILLS_HOME: tempHome
+        SELF_SKILLS_HOME: tempHome,
+        SELF_SKILLS_DISABLE_UPDATE_CHECK: '1'
       },
       stdio: ['pipe', 'pipe', 'pipe']
     });

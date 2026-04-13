@@ -1,5 +1,6 @@
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
+import { getUpdateNotice } from './update-checker.js';
 
 function displayPlatformName(platform) {
   if (platform === 'repo') {
@@ -305,6 +306,11 @@ export class InteractiveShell {
 
     console.log('Self Skills Backup Terminal');
     console.log('已进入交互式引导模式。按菜单编号操作，不需要手动输入 CLI 子命令。');
+
+    const updateNotice = await getUpdateNotice();
+    if (updateNotice) {
+      console.log(`\n${updateNotice}`);
+    }
 
     if (!this.cli.manager.isConfigured()) {
       console.log('\n首次使用前必须先设置 Skills Git 仓库，否则所有功能都不可用。');

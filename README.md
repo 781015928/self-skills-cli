@@ -54,6 +54,8 @@ git@github.com:your-name/skills-backup.git
 self-skills
 ```
 
+启动时会自动检查 npm 上是否有更新版本；如果发现新版本，会在顶部提示升级命令。
+
 主菜单会提供这些操作：
 
 1. 初始化 / 配置备份仓库
@@ -158,6 +160,7 @@ self-skills publish origin main
 ```
 
 其中备份仓库根目录的 `README.md` 会自动生成，作为 Skills 索引目录，点击即可跳到对应的 `SKILL.md`。
+`.self-skills-backup.json` 会写入仓库地址、分支和 `skills/` 目录信息；如果本地配置文件丢失，程序会优先从这个文件恢复配置并重建本地 Skills 目录。
 
 ## 备份仓库 README
 

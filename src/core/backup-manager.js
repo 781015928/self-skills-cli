@@ -47,6 +47,24 @@ function normalizeRemoteUrl(remoteUrl) {
   return `git@${host}:${repoPath}.git`;
 }
 
+function applyRepositoryMarker(config, marker) {
+  if (!marker) {
+    return config;
+  }
+
+  return {
+    ...config,
+    backupRepo: {
+      ...config.backupRepo,
+      repositoryId: marker.repositoryId || config.backupRepo.repositoryId,
+      skillsDir: marker.skillsDir || config.backupRepo.skillsDir,
+      remoteUrl: marker.remoteUrl || config.backupRepo.remoteUrl,
+      branch: marker.branch || config.backupRepo.branch,
+      configured: Boolean(marker.remoteUrl || config.backupRepo.remoteUrl)
+    }
+  };
+}
+
 export class BackupManager {
   constructor(homeDir, config, initialized = false) {
     this.homeDir = homeDir;
@@ -57,9 +75,21 @@ export class BackupManager {
   static async load(options = {}) {
     const homeDir = expandHome(options.homeDir || process.env.SELF_SKILLS_HOME || DEFAULT_MANAGER_HOME);
     const configPath = path.join(homeDir, CONFIG_FILENAME);
+    const defaultConfig = buildDefaultConfig(homeDir);
     const storedConfig = await readJson(configPath);
+    const markerPath = path.join(defaultConfig.backupRepo.rootDir, BACKUP_MARKER_FILENAME);
+    const marker = await readJson(markerPath);
+    const config = applyRepositoryMarker(storedConfig || defaultConfig, marker);
+    const initialized = Boolean(storedConfig || marker);
+    const manager = new BackupManager(homeDir, config, initialized);
 
-    return new BackupManager(homeDir, storedConfig || buildDefaultConfig(homeDir), Boolean(storedConfig));
+    if (marker) {
+      await ensureDir(manager.backupRepoDir);
+      await ensureDir(path.join(manager.backupRepoDir, manager.backupRepo.skillsDir));
+      await manager.save();
+    }
+
+    return manager;
   }
 
   get configPath() {
@@ -91,6 +121,21 @@ export class BackupManager {
     await writeJson(this.configPath, this.config);
   }
 
+  buildRepositoryMarker() {
+    return {
+      repositoryId: this.backupRepo.repositoryId,
+      managedBy: 'self-skills-cli',
+      remoteUrl: this.remoteUrl,
+      branch: this.branch,
+      skillsDir: this.backupRepo.skillsDir,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  async writeRepositoryMarker() {
+    await writeJson(path.join(this.backupRepoDir, BACKUP_MARKER_FILENAME), this.buildRepositoryMarker());
+  }
+
   async initialize(remoteUrl, branch = this.branch) {
     const effectiveRemoteUrl = normalizeRemoteUrl(remoteUrl);
 
@@ -102,12 +147,7 @@ export class BackupManager {
     await ensureDir(this.homeDir);
     await ensureDir(this.backupRepoDir);
     await this.save();
-
-    await writeJson(path.join(this.backupRepoDir, BACKUP_MARKER_FILENAME), {
-      repositoryId: this.backupRepo.repositoryId,
-      managedBy: 'self-skills-cli',
-      createdAt: new Date().toISOString()
-    });
+    await this.writeRepositoryMarker();
 
     const repository = this.createRepository();
     await repository.ensureInitialized();

@@ -85,15 +85,36 @@ export class GitService {
   }
 
   async pull(remote = 'origin', branch = 'main') {
-    const result = await runCommand('git', ['pull', remote, branch], {
+    let result = await runCommand('git', ['fetch', remote, branch], {
       cwd: this.rootDir
     });
 
     if (!result.ok) {
-      throw new Error(result.stderr || 'git pull 失败');
+      throw new Error(result.stderr || 'git fetch 失败');
     }
 
-    return result.stdout || 'pull 完成';
+    result = await runCommand('git', ['clean', '-fd'], {
+      cwd: this.rootDir
+    });
+    if (!result.ok) {
+      throw new Error(result.stderr || 'git clean 失败');
+    }
+
+    result = await runCommand('git', ['reset', '--hard', `${remote}/${branch}`], {
+      cwd: this.rootDir
+    });
+    if (!result.ok) {
+      throw new Error(result.stderr || 'git reset --hard 失败');
+    }
+
+    result = await runCommand('git', ['clean', '-fd'], {
+      cwd: this.rootDir
+    });
+    if (!result.ok) {
+      throw new Error(result.stderr || 'git clean 失败');
+    }
+
+    return `已强制同步 ${remote}/${branch}`;
   }
 
   async remoteBranchExists(remote = 'origin', branch = 'main') {
