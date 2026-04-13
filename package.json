@@ -1,6 +1,6 @@
 {
   "name": "self-skills-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI backup manager for Codex and Claude skills, backed by a Git repository in the user's home directory.",
   "license": "MIT",
   "author": "yangyiqiang <yqyanghn@126.com>",
